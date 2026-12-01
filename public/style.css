@@ -319,6 +319,10 @@ body:has(textarea:focus) .tabbar { visibility: hidden; }
 .split-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
 .split-form .btn { min-height: 48px; justify-self: end; }
 
+/* ---------- settled bill splits (archive) ---------- */
+.archive { margin-top: 16px; }
+.archive > summary { cursor: pointer; padding: 8px 0; font-size: 14px; font-weight: 800; color: var(--muted); }
+
 /* ---------- chore buttons (途中まで・完了) ---------- */
 .btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 

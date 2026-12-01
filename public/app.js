@@ -192,6 +192,7 @@ const I18N = {
     splitPaidUpfront: '立て替え',
     splitDone: '完了',
     splitEmpty: 'まだ登録がありません。',
+    splitArchive: (n) => `完了した割り勘（${n}件）`,
     splitDelete: '削除',
     splitConfirmDelete: 'この割り勘を削除しますか？',
     howTo: 'やり方を見る',
@@ -373,6 +374,7 @@ const I18N = {
     splitPaidUpfront: 'Paid up front',
     splitDone: 'Done',
     splitEmpty: 'Nothing yet.',
+    splitArchive: (n) => `Settled (${n})`,
     splitDelete: 'Delete',
     splitConfirmDelete: 'Delete this bill split?',
     howTo: 'How to clean',
@@ -1028,7 +1030,8 @@ const cad = (v) => `CAD ${v.toLocaleString(lang === 'en' ? 'en-US' : 'ja-JP', { 
 const roundUpTenth = (amount, people) => Math.ceil((amount * 10) / people) / 10;
 function splitPageHTML() {
   const n = state.members.length;
-  const cards = state.splits
+  // 全員が送った割り勘は「アーカイブ」に移す（送った人が取り消せば、また一覧に戻る）
+  const rendered = state.splits
     .map((s) => {
       const buyerName = state.members.find((m) => m.id === s.buyer_id)?.name;
       const isBuyer = s.buyer_id === state.me.id;
@@ -1048,7 +1051,7 @@ function splitPageHTML() {
             <button class="btn ${sent ? 'undo' : 'ghost'} sm" data-action="split-paid" data-id="${s.id}" data-member="${m.id}" data-paid="${sent ? 0 : 1}" aria-pressed="${sent}" ${can ? '' : 'disabled'}>${sent ? t.splitSent : t.splitNotYet}</button></li>`;
         })
         .join('');
-      return `<div class="card split ${allPaid ? 'is-done' : ''}">
+      const html = `<div class="card split ${allPaid ? 'is-done' : ''}">
         <div class="split-head">
           <div><b>${esc(s.item)}</b> <span class="muted">${cad(s.amount)}</span></div>
           ${allPaid ? `<span class="badge">${t.splitDone}</span>` : ''}
@@ -1057,10 +1060,16 @@ function splitPageHTML() {
         ${rows ? `<ul class="list">${rows}</ul>` : ''}
         ${isBuyer ? `<button class="howto" data-action="split-del" data-id="${s.id}">${t.splitDelete}</button>` : ''}
       </div>`;
-    })
-    .join('');
+      return { allPaid, html };
+    });
+  const active = rendered.filter((r) => !r.allPaid).map((r) => r.html).join('');
+  const settled = rendered.filter((r) => r.allPaid);
+  const archive = settled.length
+    ? `<details class="archive"><summary>${t.splitArchive(settled.length)}</summary>${settled.map((r) => r.html).join('')}</details>`
+    : '';
   return `<p class="sub shop-note">${t.splitNote}</p>
-    ${cards || `<div class="card empty">${t.splitEmpty}</div>`}
+    ${active || (settled.length ? '' : `<div class="card empty">${t.splitEmpty}</div>`)}
+    ${archive}
     <form class="split-form" data-form="split">
       <input name="item" placeholder="${t.splitItemPh}" maxlength="100" autocomplete="off" aria-label="${t.splitItemPh}">
       <input name="amount" placeholder="${t.splitAmountPh}" inputmode="numeric" autocomplete="off" aria-label="${t.splitAmountPh}">
